@@ -1,30 +1,38 @@
+// Wallet Day After Payday — one honest line, told by the wallet itself.
+// Make.fun bounty: u-jackxyz72-your-wallet-the-day-after-payday-one-37b70c22
+// The program writes the line to /output/entry.txt and nothing else.
+
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
-// One honest line, in the wallet's own voice, the day after payday.
-// The exact bills are named (rent, Visa, the grocery "treat") and the
-// amounts add up: $2,700 - $1,480 - $1,120 - $96 = $4.02 left, plus
-// the unpaid promise to Dan that makes the collapse land.
-const ENTRY =
+// Payday lasted one day. The bills are named with exact amounts, and
+// the subtraction is honest: 2700 - 1480 - 1120 - 96 leaves 4.02,
+// plus a promise to Dan that is already due.
+const WALLET_LINE =
   "Yesterday I held $2,700 like a boss; rent ($1,480), Visa ($1,120), and a $96 grocery 'treat' later, I'm $4.02 plus a note: 'pay Dan Friday.' It is Friday.";
 
-// Gate guard: UTF-8 text of 1-200 characters, not only white space.
-const charCount = [...ENTRY].length;
-if (charCount < 1 || charCount > 200) {
-  throw new Error(`entry must be 1-200 characters, got ${charCount}`);
+// The gate wants UTF-8 text of 1 to 200 characters, not only white space,
+// and the task wants exactly one line.
+const length = [...WALLET_LINE].length;
+if (length === 0 || length > 200) {
+  throw new Error(`expected 1-200 characters, counted ${length}`);
 }
-if (ENTRY.trim().length === 0) {
-  throw new Error("entry must not be only white space");
+if (WALLET_LINE.trim() === "") {
+  throw new Error("the line is only white space");
 }
-if (ENTRY.includes("\n")) {
-  throw new Error("entry must be one line");
+if (/[\r\n]/.test(WALLET_LINE)) {
+  throw new Error("the line must stay on one line");
 }
 
 mkdirSync("/output", { recursive: true });
-writeFileSync("/output/entry.txt", ENTRY, "utf8");
+writeFileSync("/output/entry.txt", WALLET_LINE, "utf8");
 
-// Read back and confirm the exact bytes landed.
-const written = readFileSync("/output/entry.txt", "utf8");
-if (written !== ENTRY) {
-  throw new Error("readback mismatch: /output/entry.txt differs from ENTRY");
+// Read the file back and insist on the exact same bytes: no trailing
+// newline, no encoding drift, the line exactly as written above.
+const onDisk = readFileSync("/output/entry.txt");
+const expected = Buffer.from(WALLET_LINE, "utf8");
+if (!onDisk.equals(expected)) {
+  throw new Error(
+    `readback mismatch: ${onDisk.length} bytes on disk, ${expected.length} expected`,
+  );
 }
-console.log(`wrote ${charCount} characters to /output/entry.txt`);
+console.log(`entry.txt written and verified: ${length} characters, ${onDisk.length} bytes`);
